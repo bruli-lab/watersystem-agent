@@ -5,6 +5,8 @@ import "time"
 const (
 	ReadingWindow    = 15 * time.Minute
 	MaxSensorSilence = 40 * time.Minute
+
+	saturationPercent = 100
 )
 
 type SensorReading struct {
@@ -80,6 +82,15 @@ func (m Moistures) Gaps(period Period) []Period {
 		gaps = append(gaps, Period{from: last, to: period.to})
 	}
 	return gaps
+}
+
+func (m Moistures) AlwaysOverSaturation() bool {
+	for _, moisture := range m {
+		if moisture.percent <= saturationPercent {
+			return false
+		}
+	}
+	return len(m) > 0
 }
 
 type timed interface {

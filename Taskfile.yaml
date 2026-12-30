@@ -5,28 +5,28 @@ vars:
 
 tasks:
   default:
-    desc: Mostra l'ajuda
+    desc: Show the available tasks
     cmds:
       - task --list
 
   docker-up:
-    desc: Arrencar InfluxDB i PostgreSQL locals
+    desc: Start the local InfluxDB and PostgreSQL
     cmds:
       - docker compose up -d --wait
 
   docker-down:
-    desc: Aturar els serveis locals i esborrar les seves dades
+    desc: Stop the local services and delete their data
     cmds:
       - docker compose down --volumes
 
   docker-reset:
-    desc: Tornar a començar amb bases de dades buides
+    desc: Start again with empty databases
     cmds:
       - task: docker-down
       - task: docker-up
 
   demo:
-    desc: Mostrar un resum amb dades inventades
+    desc: Show a summary with made-up data
     env:
       INFLUXDB_URL: http://localhost:18086
       INFLUXDB_ORG: home
@@ -45,52 +45,59 @@ tasks:
         go run ./cmd/consulta
 
   consulta:
-    desc: 'Mostrar el resum amb dades reals: task consulta -- -zona "Bonsai big" -hores 24'
+    desc: 'Show the summary with real data: task consulta -- -zona "Bonsai big" -hores 24'
     dotenv: ['.env']
     cmds:
       - go run ./cmd/consulta {{.CLI_ARGS}}
 
+  mcp:
+    desc: MCP server over stdio with real data (the client starts it, no need to run it by hand)
+    silent: true
+    dotenv: ['.env']
+    cmds:
+      - go run ./cmd/mcp
+
   generate:
-    desc: Generar els mocks amb moq
+    desc: Generate the mocks with moq
     cmds:
       - go generate ./...
 
   fmt:
-    desc: Formatar el codi amb gofumpt
+    desc: Format the code with gofumpt
     cmds:
       - go tool gofumpt -w .
 
   fix:
-    desc: Modernitzar el codi amb go fix
+    desc: Modernize the code with go fix
     cmds:
       - go fix ./...
 
   security:
-    desc: Revisar vulnerabilitats amb govulncheck
+    desc: Check vulnerabilities with govulncheck
     cmds:
       - go tool govulncheck ./...
 
   install-lint:
-    desc: Instal·lar golangci-lint
+    desc: Install golangci-lint
     cmds:
       - go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@{{.GOLANGCI_LINT_VERSION}}
 
   lint:
-    desc: Executar golangci-lint
+    desc: Run golangci-lint
     deps:
       - install-lint
     cmds:
       - golangci-lint run ./...
 
   test:
-    desc: Tests unitaris amb race, coverage i tparse
+    desc: Run the unit tests with race detector, coverage and tparse
     cmds:
       - |
         set -euo pipefail
         go test -race ./... -json -cover -coverprofile=coverage.out | go tool tparse -all
 
   test-infra:
-    desc: Tests d'infraestructura contra InfluxDB i PostgreSQL locals
+    desc: Run the infrastructure tests against the local InfluxDB and PostgreSQL
     cmds:
       - task: docker-reset
       - |
@@ -98,7 +105,7 @@ tasks:
         go test -tags infra ./internal/infra/influxdb2 ./internal/infra/postgres -count=1 -json -cover | go tool tparse -all
 
   test-functional:
-    desc: Tests funcionals de l'ordre consulta
+    desc: Run the functional tests of the consulta command and the MCP server
     cmds:
       - task: docker-reset
       - |
@@ -106,7 +113,7 @@ tasks:
         go test -tags functional ./test/functional -count=1 -json | go tool tparse -all
 
   check:
-    desc: Formatar, revisar i passar els tests unitaris
+    desc: Format, check and run the unit tests
     cmds:
       - task: fmt
       - task: fix

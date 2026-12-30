@@ -135,7 +135,7 @@ linters:
         linters:
           - gocritic
         text: "hugeParam: \\w+ is heavy"
-      - path: internal/domain/reg/
+      - path: internal/(domain/reg|infra/mcp)/
         linters:
           - gocritic
         text: "hugeParam: \\w+ is heavy"

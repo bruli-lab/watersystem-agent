@@ -164,3 +164,35 @@ func TestNewSkippedWatering(t *testing.T) {
 		require.Nil(t, reg.NewSkippedWatering(zone, fixtures.Noon(), "raining", new(0.0)).Moisture())
 	})
 }
+
+func TestMoistures_AlwaysOverSaturation(t *testing.T) {
+	t.Parallel()
+	soaked := fixtures.SensorReadingBuilder{Voltage: new(1.056)}.Build()
+	tests := []struct {
+		name     string
+		readings []reg.SensorReading
+		expected bool
+	}{
+		{name: "without readings, then it returns false"},
+		{name: "with every reading over 100 %, then it returns true", readings: []reg.SensorReading{soaked, soaked}, expected: true},
+		{name: "with a normal reading, then it returns false", readings: []reg.SensorReading{soaked, readingAt(fixtures.Noon())}},
+	}
+	for _, tt := range tests {
+		t.Run(`Given Moistures, when AlwaysOverSaturation is called `+tt.name, func(t *testing.T) {
+			t.Parallel()
+			require.Equal(t, tt.expected, reg.NewMoistures(fixtures.ZoneBuilder{}.Build(t), tt.readings).AlwaysOverSaturation())
+		})
+	}
+}
+
+func TestSkippedWatering_Meaning(t *testing.T) {
+	t.Parallel()
+	t.Run(`Given a known and an unknown reason,
+	when Meaning is called,
+	then only the known one has a meaning`, func(t *testing.T) {
+		t.Parallel()
+		zone := fixtures.ZoneBuilder{}.Build(t)
+		require.NotEmpty(t, reg.NewSkippedWatering(zone, fixtures.Noon(), "raining", nil).Meaning())
+		require.Empty(t, reg.NewSkippedWatering(zone, fixtures.Noon(), "new_reason", nil).Meaning())
+	})
+}

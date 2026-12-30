@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "sao": {
+      "type": "stdio",
+      "command": "task",
+      "args": ["--silent", "mcp"]
+    }
+  }
+}
