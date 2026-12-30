@@ -44,6 +44,12 @@ tasks:
         export INFLUXDB_TOKEN
         go run ./cmd/consulta
 
+  consulta:
+    desc: 'Mostrar el resum amb dades reals: task consulta -- -zona "Bonsai big" -hores 24'
+    dotenv: ['.env']
+    cmds:
+      - go run ./cmd/consulta {{.CLI_ARGS}}
+
   generate:
     desc: Generar els mocks amb moq
     cmds:

@@ -52,8 +52,10 @@ Arrenca InfluxDB i PostgreSQL, hi posa dades inventades i mostra el resum de les
 
 ## Ús amb dades reals
 
+Copia `.env.example` a `.env`, omple'l i executa:
+
 ```bash
-go run ./cmd/consulta -zona "Bonsai big" -hores 24
+task consulta -- -zona "Bonsai big" -hores 24
 ```
 
 | Variable | Descripció |
