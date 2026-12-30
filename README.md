@@ -1,9 +1,9 @@
 # watersystem-agent (Saó)
 
-Saó explica què ha passat amb el reg dels bonsais de les zones Big i Small. Només llegeix dades d'InfluxDB i
-PostgreSQL: no rega mai, no es connecta a NATS i no crida el controlador de reg.
+Saó explains what happened with the watering of the bonsais in the Big and Small zones. It only reads data from
+InfluxDB and PostgreSQL: it never waters, does not connect to NATS and does not call the irrigation controller.
 
-De moment inclou les consultes sense IA i l'ordre `consulta`, que mostra el resum d'un període:
+For now it includes the queries, without AI, and the `consulta` command, which prints the summary of a period in Catalan:
 
 ```text
 Bonsai small, del 29/12 19:59 al 30/12 19:59
@@ -13,63 +13,69 @@ Bonsai small, del 29/12 19:59 al 30/12 19:59
   Reg descartat: raining, 4 vegades
 ```
 
-## Arquitectura
+## Architecture
 
-Arquitectura hexagonal, amb DDD i CQS:
+Hexagonal architecture, with DDD and CQS:
 
 ```text
-cmd/consulta/       Ordre de terminal
-cmd/demo/           Omple les bases de dades locals amb dades inventades
-internal/domain/    Regles de negoci, sense entrada ni sortida
-internal/app/       Consultes (queries) i ports
-internal/infra/     Adaptadors: InfluxDB, PostgreSQL i terminal
-internal/config/    Variables d'entorn i fitxer de zones
-internal/fixtures/  Dades del domini per als tests
-test/functional/    Tests de l'ordre compilada
+cmd/consulta/       Terminal command
+cmd/demo/           Fills the local databases with made-up data
+internal/domain/    Business rules, without I/O
+internal/app/       Queries and ports
+internal/infra/     Adapters: InfluxDB, PostgreSQL and terminal
+internal/config/    Environment variables and zones file
+internal/fixtures/  Domain data for the tests
+test/functional/    Tests of the compiled command
 ```
 
-Només hi ha queries, sense commands ni events, perquè Saó no canvia res.
+There are only queries, without commands or events, because Saó does not change anything.
 
-## Entorn local
+## Local environment
 
-Cal Docker amb Compose, Go i [Task](https://taskfile.dev).
+You need Docker with Compose, Go and [Task](https://taskfile.dev).
 
 ```bash
 task demo
 ```
 
-Arrenca InfluxDB i PostgreSQL, hi posa dades inventades i mostra el resum de les dues zones.
+This starts InfluxDB and PostgreSQL, fills them with made-up data and prints the summary of both zones.
 
-| Ordre | Què fa |
+| Command | Description |
 |---|---|
-| `task check` | Formata, revisa vulnerabilitats, passa el linter i els tests unitaris |
-| `task test-infra` | Tests contra InfluxDB i PostgreSQL locals |
-| `task test-functional` | Tests de l'ordre `consulta` compilada |
-| `task generate` | Torna a generar els mocks |
-| `task docker-down` | Atura els serveis locals i n'esborra les dades |
+| `task check` | Format, check vulnerabilities, lint and run the unit tests |
+| `task test-infra` | Run the tests against the local InfluxDB and PostgreSQL |
+| `task test-functional` | Run the tests of the compiled `consulta` command |
+| `task generate` | Generate the mocks again |
+| `task docker-down` | Stop the local services and delete their data |
 
-`task demo`, `task test-infra` i `task test-functional` comencen sempre amb bases de dades buides.
+`task demo`, `task test-infra` and `task test-functional` always start with empty databases.
 
-## Ús amb dades reals
+## Using real data
 
-Copia `.env.example` a `.env`, omple'l i executa:
+Copy `.env.example` to `.env`, fill it in and run:
 
 ```bash
 task consulta -- -zona "Bonsai big" -hores 24
 ```
 
-| Variable | Descripció |
+`-zona` selects one zone (all of them by default) and `-hores` sets how many hours to look back (24 by default).
+
+| Variable | Description |
 |---|---|
-| `INFLUXDB_URL`, `INFLUXDB_TOKEN`, `INFLUXDB_ORG`, `INFLUXDB_BUCKET` | Connexió a InfluxDB. El token només ha de poder llegir el bucket |
-| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DATABASE`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Connexió a PostgreSQL. L'usuari només necessita `SELECT` sobre `model_predictions` |
-| `POSTGRES_SSLMODE` | Opcional, `disable` per defecte |
-| `ZONES_FILE` | Opcional, `config/zones.json` per defecte |
-| `TIME_ZONE` | Opcional, `Europe/Madrid` per defecte |
+| `INFLUXDB_URL`, `INFLUXDB_TOKEN`, `INFLUXDB_ORG`, `INFLUXDB_BUCKET` | InfluxDB connection. The token only needs to read the bucket |
+| `POSTGRES_HOST`, `POSTGRES_PORT`, `POSTGRES_DATABASE`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | PostgreSQL connection. The user only needs `SELECT` on `model_predictions` |
+| `POSTGRES_SSLMODE` | Optional, `disable` by default |
+| `ZONES_FILE` | Optional, `config/zones.json` by default |
+| `TIME_ZONE` | Optional, `Europe/Madrid` by default |
 
-`config/zones.json` és una còpia del de waterSystem-ml. Si recalibres un sensor, cal actualitzar-la.
+`config/zones.json` is a copy of the one in waterSystem-ml. If you recalibrate a sensor, update it here too.
 
-## Límits coneguts
+## Known limitations
 
-- Només consta l'origen dels regs que decideix el model. Els de llindar, de seguretat, programats, manuals i amb adob
-  surten com a «origen no registrat».
-- L'històric disponible depèn de la retenció del bucket d'InfluxDB.
+- The origin is only known for the waterings that the model decides. Low moisture, safety, scheduled, manual and
+  fertilizer waterings are shown as "origen no registrat" (origin not recorded).
+- The available history depends on the retention of the InfluxDB bucket.
+
+## License
+
+[Apache 2.0](LICENSE)
