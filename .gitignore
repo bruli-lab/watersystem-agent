@@ -1,0 +1,7 @@
+.env
+.idea/
+.task/
+tmp/
+bin/
+coverage.out
+docs/

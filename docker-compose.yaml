@@ -1,0 +1,25 @@
+services:
+  influxdb:
+    image: influxdb:2.10
+    ports: ["127.0.0.1:18086:8086"]
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: local-only
+      DOCKER_INFLUXDB_INIT_ORG: home
+      DOCKER_INFLUXDB_INIT_BUCKET: bonsai-data
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: local-admin-token
+    healthcheck:
+      test: ["CMD", "influx", "ping"]
+      interval: 2s
+      retries: 30
+  postgres:
+    image: postgres:18-alpine
+    ports: ["127.0.0.1:15432:5432"]
+    environment:
+      POSTGRES_DB: watersystem_ml
+      POSTGRES_PASSWORD: local-only
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 2s
+      retries: 30
