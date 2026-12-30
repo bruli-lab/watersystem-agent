@@ -23,3 +23,11 @@ services:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
       interval: 2s
       retries: 30
+  ntfy:
+    image: binwiederhier/ntfy:v2.22.0
+    command: serve
+    ports: ["127.0.0.1:18088:80"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/v1/health"]
+      interval: 2s
+      retries: 30

@@ -21,6 +21,7 @@ const (
 	Org           = "home"
 	Bucket        = "bonsai-data"
 	InfluxURL     = "http://localhost:18086"
+	NtfyURL       = "http://localhost:18088"
 	PostgresHost  = "localhost"
 	PostgresPort  = "15432"
 	Database      = "watersystem_ml"

@@ -10,7 +10,7 @@ tasks:
       - task --list
 
   docker-up:
-    desc: Start the local InfluxDB and PostgreSQL
+    desc: Start the local InfluxDB, PostgreSQL and ntfy
     cmds:
       - docker compose up -d --wait
 
@@ -18,6 +18,11 @@ tasks:
     desc: Stop the local services and delete their data
     cmds:
       - docker compose down --volumes
+
+  docker-build:
+    desc: Build the image of the daily report
+    cmds:
+      - docker build -t watersystem-agent:local .
 
   docker-reset:
     desc: Start again with empty databases
@@ -56,6 +61,12 @@ tasks:
     dotenv: ['.env']
     cmds:
       - go run ./cmd/mcp
+
+  informe:
+    desc: Send the daily report with real data to ntfy
+    dotenv: ['.env']
+    cmds:
+      - go run ./cmd/informe
 
   generate:
     desc: Generate the mocks with moq
@@ -105,7 +116,7 @@ tasks:
         go test -tags infra ./internal/infra/influxdb2 ./internal/infra/postgres -count=1 -json -cover | go tool tparse -all
 
   test-functional:
-    desc: Run the functional tests of the consulta command and the MCP server
+    desc: Run the functional tests of the compiled commands
     cmds:
       - task: docker-reset
       - |

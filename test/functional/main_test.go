@@ -40,7 +40,7 @@ func runWithData(m *testing.M) int {
 		return 1
 	}
 	defer func() { _ = os.RemoveAll(binaries) }()
-	output, err := exec.CommandContext(ctx, "go", "build", "-o", binaries, "../../cmd/consulta", "../../cmd/mcp").CombinedOutput()
+	output, err := exec.CommandContext(ctx, "go", "build", "-o", binaries+"/", "../../cmd/...").CombinedOutput()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, string(output))
 		return 1

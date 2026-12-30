@@ -465,3 +465,75 @@ func (mock *ForecastRepositoryMock) FindCalls() []struct {
 	mock.lockFind.RUnlock()
 	return calls
 }
+
+// Ensure, that ReportPublisherMock does implement app.ReportPublisher.
+// If this is not the case, regenerate this file with moq.
+var _ app.ReportPublisher = &ReportPublisherMock{}
+
+// ReportPublisherMock is a mock implementation of app.ReportPublisher.
+//
+//	func TestSomethingThatUsesReportPublisher(t *testing.T) {
+//
+//		// make and configure a mocked app.ReportPublisher
+//		mockedReportPublisher := &ReportPublisherMock{
+//			PublishFunc: func(ctx context.Context, report *reg.Report) error {
+//				panic("mock out the Publish method")
+//			},
+//		}
+//
+//		// use mockedReportPublisher in code that requires app.ReportPublisher
+//		// and then make assertions.
+//
+//	}
+type ReportPublisherMock struct {
+	// PublishFunc mocks the Publish method.
+	PublishFunc func(ctx context.Context, report *reg.Report) error
+
+	// calls tracks calls to the methods.
+	calls struct {
+		// Publish holds details about calls to the Publish method.
+		Publish []struct {
+			// Ctx is the ctx argument value.
+			Ctx context.Context
+			// Report is the report argument value.
+			Report *reg.Report
+		}
+	}
+	lockPublish sync.RWMutex
+}
+
+// Publish calls PublishFunc.
+func (mock *ReportPublisherMock) Publish(ctx context.Context, report *reg.Report) error {
+	if mock.PublishFunc == nil {
+		panic("ReportPublisherMock.PublishFunc: method is nil but ReportPublisher.Publish was just called")
+	}
+	callInfo := struct {
+		Ctx    context.Context
+		Report *reg.Report
+	}{
+		Ctx:    ctx,
+		Report: report,
+	}
+	mock.lockPublish.Lock()
+	mock.calls.Publish = append(mock.calls.Publish, callInfo)
+	mock.lockPublish.Unlock()
+	return mock.PublishFunc(ctx, report)
+}
+
+// PublishCalls gets all the calls that were made to Publish.
+// Check the length with:
+//
+//	len(mockedReportPublisher.PublishCalls())
+func (mock *ReportPublisherMock) PublishCalls() []struct {
+	Ctx    context.Context
+	Report *reg.Report
+} {
+	var calls []struct {
+		Ctx    context.Context
+		Report *reg.Report
+	}
+	mock.lockPublish.RLock()
+	calls = mock.calls.Publish
+	mock.lockPublish.RUnlock()
+	return calls
+}

@@ -1,0 +1,96 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: informe
+  namespace: watersystem-agent
+spec:
+  schedule: "0 21 * * *"
+  timeZone: Europe/Madrid
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      template:
+        metadata:
+          labels:
+            app: informe
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          imagePullSecrets:
+            - name: ghcr-login
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: informe
+              image: ghcr.io/bruli-lab/watersystem-agent:v1.2.0
+              imagePullPolicy: IfNotPresent
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              env:
+                - name: INFLUXDB_URL
+                  value: http://influxdb-influxdb2.influxdb.svc.cluster.local:80
+                - name: INFLUXDB_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: influxdb-secret
+                      key: token
+                - name: INFLUXDB_ORG
+                  valueFrom:
+                    secretKeyRef:
+                      name: influxdb-secret
+                      key: org
+                - name: INFLUXDB_BUCKET
+                  valueFrom:
+                    secretKeyRef:
+                      name: influxdb-secret
+                      key: bucket
+                - name: POSTGRES_HOST
+                  value: postgres.postgres.svc.cluster.local
+                - name: POSTGRES_PORT
+                  value: "5432"
+                - name: POSTGRES_DATABASE
+                  value: watersystem_ml
+                - name: POSTGRES_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-secret
+                      key: user
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: postgres-secret
+                      key: password
+                - name: NTFY_URL
+                  value: https://ntfy.bru-li.me
+                - name: NTFY_TOPIC
+                  value: ws-ml
+                - name: NTFY_USER
+                  valueFrom:
+                    secretKeyRef:
+                      name: ntfy-secret
+                      key: user
+                - name: NTFY_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: ntfy-secret
+                      key: password
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi

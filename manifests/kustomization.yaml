@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - externalsecret-ghcr.yaml
+  - externalsecret-influxdb.yaml
+  - externalsecret-ntfy.yaml
+  - externalsecret-postgres.yaml
+  - cronjob.yaml
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: watersystem-agent

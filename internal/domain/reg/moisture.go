@@ -7,6 +7,7 @@ const (
 	MaxSensorSilence = 40 * time.Minute
 
 	saturationPercent = 100
+	dryPercent        = 40
 )
 
 type SensorReading struct {

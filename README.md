@@ -3,8 +3,11 @@
 Saó explains what happened with the watering of the bonsais in the Big and Small zones. It only reads data from
 InfluxDB and PostgreSQL: it never waters, does not connect to NATS and does not call the irrigation controller.
 
-It has two parts: an MCP server, so that Claude can answer questions about the irrigation, and the `consulta` command,
-which prints the summary of a period in Catalan without AI:
+It has three parts:
+
+- a daily report in Catalan, without AI, which a CronJob sends to ntfy
+- an MCP server, so that Claude can answer questions about the irrigation
+- the `consulta` command, which prints the summary of a period in Catalan, without AI:
 
 ```text
 Bonsai small, del 29/12 19:59 al 30/12 19:59
@@ -20,18 +23,20 @@ Hexagonal architecture, with DDD and CQS:
 
 ```text
 cmd/consulta/       Terminal command
+cmd/informe/        Daily report
 cmd/mcp/            MCP server, over stdio
 cmd/demo/           Fills the local databases with made-up data
 internal/domain/    Business rules, without I/O
-internal/app/       Queries and ports
-internal/infra/     Adapters: InfluxDB, PostgreSQL, terminal and MCP
+internal/app/       Queries, the command that sends the report, and ports
+internal/infra/     Adapters: InfluxDB, PostgreSQL, ntfy, terminal and MCP
 internal/bootstrap/ Connects the queries with their adapters
 internal/config/    Environment variables and zones file
 internal/fixtures/  Domain data for the tests
 test/functional/    Tests of the compiled commands
+manifests/          CronJob and secrets for the cluster
 ```
 
-There are only queries, without commands or events, because Saó does not change anything.
+The only command sends the report. There are no events, because Saó does not change the irrigation data.
 
 ## Local environment
 
@@ -41,13 +46,14 @@ You need Docker with Compose, Go and [Task](https://taskfile.dev).
 task demo
 ```
 
-This starts InfluxDB and PostgreSQL, fills them with made-up data and prints the summary of both zones.
+This starts InfluxDB, PostgreSQL and ntfy, fills them with made-up data and prints the summary of both zones.
 
 | Command | Description |
 |---|---|
 | `task check` | Format, check vulnerabilities, lint and run the unit tests |
 | `task test-infra` | Run the tests against the local InfluxDB and PostgreSQL |
-| `task test-functional` | Run the tests of the compiled `consulta` command and MCP server |
+| `task test-functional` | Run the tests of the compiled commands |
+| `task docker-build` | Build the image of the daily report |
 | `task generate` | Generate the mocks again |
 | `task docker-down` | Stop the local services and delete their data |
 
@@ -72,6 +78,36 @@ task consulta -- -zona "Bonsai big" -hores 24
 | `TIME_ZONE` | Optional, `Europe/Madrid` by default |
 
 `config/zones.json` is a copy of the one in waterSystem-ml. If you recalibrate a sensor, update it here too.
+
+## Daily report
+
+The CronJob in `manifests/` runs every day at 21:00 and sends to ntfy the moisture and the waterings of the last 24 hours,
+the rain and the forecast for the next 24 hours. The title says whether there are warnings:
+
+- the data could not be read
+- the sensor has no valid readings, is silent for a while, always reads over 100 % or is not credible
+- the soil is under 40 %
+- the drying model failed
+
+If ntfy does not answer, the job fails and Kubernetes retries it. If the data cannot be read, the report says so.
+If no report arrives, look at the job.
+
+`task informe` sends it now, with the data in `.env`. It also needs these variables:
+
+| Variable | Description |
+|---|---|
+| `NTFY_URL`, `NTFY_TOPIC`, `NTFY_USER`, `NTFY_PASSWORD` | ntfy server, topic and credentials |
+
+When a new version is released, the CI builds the image, pushes it to GHCR and updates its tag in `manifests/cronjob.yaml`.
+Argo CD applies the change. The secrets come from HashiCorp Vault:
+
+| Path | Properties |
+|---|---|
+| `influxdb/watersystem-agent` | `token`, only with read access to the bucket |
+| `influxdb/bonsai` | `org`, `bucket` |
+| `postgres/watersystem-agent` | `DB_USER`, `DB_PASSWORD`, only with `SELECT` on `model_predictions` |
+| `ntfy` | `user`, `password` |
+| `ghrc` | `username`, `token` |
 
 ## MCP server
 

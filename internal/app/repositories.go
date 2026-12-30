@@ -6,7 +6,7 @@ import (
 	"github.com/bruli-lab/watersystem-agent/internal/domain/reg"
 )
 
-//go:generate go tool moq -rm -out repositories_mock_test.go -pkg app_test . SensorReadingRepository WateringRepository SkippedWateringRepository PredictionRepository WeatherRepository ForecastRepository
+//go:generate go tool moq -rm -out repositories_mock_test.go -pkg app_test . SensorReadingRepository WateringRepository SkippedWateringRepository PredictionRepository WeatherRepository ForecastRepository ReportPublisher
 
 type SensorReadingRepository interface {
 	FindByZone(ctx context.Context, zone reg.Zone, period reg.Period) ([]reg.SensorReading, error)
@@ -30,4 +30,8 @@ type WeatherRepository interface {
 
 type ForecastRepository interface {
 	Find(ctx context.Context, period reg.Period) ([]reg.Forecast, error)
+}
+
+type ReportPublisher interface {
+	Publish(ctx context.Context, report *reg.Report) error
 }

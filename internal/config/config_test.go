@@ -83,3 +83,27 @@ func TestLoadZones(t *testing.T) {
 		})
 	}
 }
+
+//nolint:paralleltest // t.Setenv does not allow parallel tests
+func TestNewNtfy(t *testing.T) {
+	names := []string{"NTFY_URL", "NTFY_TOPIC", "NTFY_USER", "NTFY_PASSWORD"}
+	for _, name := range names {
+		t.Setenv(name, "value")
+	}
+	t.Run(`Given every variable,
+	when NewNtfy is called,
+	then it returns the config`, func(t *testing.T) {
+		conf, err := config.NewNtfy()
+		require.NoError(t, err)
+		require.Equal(t, "value", conf.Topic)
+	})
+	for _, name := range names {
+		t.Run(`Given an empty `+name+`,
+		when NewNtfy is called,
+		then it returns an error that names it`, func(t *testing.T) {
+			t.Setenv(name, "")
+			_, err := config.NewNtfy()
+			require.ErrorContains(t, err, name)
+		})
+	}
+}
